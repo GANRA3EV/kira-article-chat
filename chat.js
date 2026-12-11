@@ -16,22 +16,20 @@ addMessage("assistant", "Привет, это я, Кира!");
 if (KIRA_VIDEO) showAnimation(KIRA_VIDEO);
 
 function showAnimation(source) {
-  const portrait = document.querySelector("#portrait");
-  video.addEventListener("loadeddata", () => {
-    video.hidden = false;
-    portrait.hidden = true;
-    updatePlayback();
-  }, { once: true });
-  video.addEventListener("error", () => {
-    video.hidden = true;
-    portrait.hidden = false;
-  });
+  const character = video.closest(".character");
+  video.addEventListener("playing", () => character.classList.add("is-playing"));
+  for (const event of ["pause", "error", "emptied"]) {
+    video.addEventListener(event, () => character.classList.remove("is-playing"));
+  }
+  video.muted = true;
   reducedMotion.addEventListener("change", updatePlayback);
   video.src = source;
+  updatePlayback();
+  document.addEventListener("pointerdown", updatePlayback, { once: true, passive: true });
 }
 
 function updatePlayback() {
-  if (video.hidden || reducedMotion.matches) {
+  if (reducedMotion.matches) {
     video.pause();
     return;
   }

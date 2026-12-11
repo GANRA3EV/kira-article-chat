@@ -60,14 +60,10 @@ form button:hover { background: #38234b; }
 :focus-visible { outline: 3px solid #a477bf; outline-offset: 3px; }
 @media (max-width: 720px) {
   body { padding: .55rem; }
-  main { grid-template-columns: clamp(4.5rem, 24vw, 9rem) minmax(0, 1fr); grid-template-rows: 1fr auto; min-height: 0; border-radius: 1rem; background: #2d203d; }
-  aside, .intro { display: contents; }
-  .character { grid-area: 1 / 1; align-self: start; margin: 1rem 0 0; }
-  .character h1, .intro p { display: none; }
-  .chat { grid-area: 1 / 2; min-height: 58vh; }
-  .suggestions { grid-column: 1 / -1; grid-row: 2; padding: .65rem; color: #fff; }
-  header, #messages, form { padding-inline: .65rem; }
-  .status { margin-inline: .65rem; }
-  .compose { flex-wrap: wrap; }
-  .compose button { margin-inline-start: auto; }
+  main { grid-template-columns: 1fr; border-radius: 1rem; }
+  aside { --panel-padding: 1.1rem; gap: 1rem; }
+  h1 { margin: 0; }
+  .intro p { max-width: none; margin: .55rem 0 0; }
+  header, #messages, form { padding-inline: 1rem; }
+  .status { margin-inline: 1rem; }
 }

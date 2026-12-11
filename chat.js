@@ -10,7 +10,8 @@ const messages = document.querySelector("#messages");
 const question = document.querySelector("#question");
 const form = document.querySelector("#chat-form");
 const status = document.querySelector("#status");
-const submit = form.querySelector("button");
+const submit = form.querySelector('button[type="submit"]');
+const skipGreeting = document.querySelector("#skip-greeting");
 const viewport = window.visualViewport;
 if (viewport) {
   const placeComposer = () => {
@@ -23,6 +24,7 @@ if (viewport) {
 }
 const video = document.querySelector("#kira-video");
 const speakingVideo = document.querySelector("#kira-speaking");
+const greetingAudio = document.querySelector("#kira-call");
 const caption = document.querySelector("#kira-caption");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -74,6 +76,11 @@ form.addEventListener("submit", async (event) => {
   addMessage("user", message);
   question.value = "";
   submit.disabled = true;
+  const greeting = /^(?:hi|hey|hello|хай|хей|привет)\s+(?:mark|марк)(?:\s+(2|два|two))?[,.!?…\s]*$/iu.exec(message.replace(/[,–—-]/gu, " "));
+  if (greeting) {
+    playGreeting(greeting[1] ? "./kira-call-2.mp3" : "./kira-call.mp3");
+    return;
+  }
   status.textContent = "Готовлю ответ…";
   try {
     const answer = await getAnswer(message);
@@ -89,6 +96,35 @@ form.addEventListener("submit", async (event) => {
   }
   status.textContent = "";
 });
+
+function playGreeting(source) {
+  greetingAudio.src = source;
+  status.textContent = "";
+  showingAnswer = true;
+  skipGreeting.hidden = false;
+  const finish = (error) => {
+    greetingAudio.onended = null;
+    greetingAudio.onerror = null;
+    skipGreeting.onclick = null;
+    skipGreeting.hidden = true;
+    showingAnswer = false;
+    speakingVideo.classList.remove("is-speaking");
+    speakingVideo.pause();
+    if (speakingVideo.readyState > 0) speakingVideo.currentTime = 0;
+    submit.disabled = false;
+    if (error) status.textContent = "Не удалось воспроизвести звук.";
+  };
+  greetingAudio.onended = () => finish(false);
+  greetingAudio.onerror = () => finish(true);
+  skipGreeting.onclick = () => {
+    greetingAudio.pause();
+    greetingAudio.currentTime = 0;
+    finish(false);
+    question.focus();
+  };
+  greetingAudio.play().catch(() => finish(true));
+  if (!reducedMotion.matches) speakingVideo.play().catch(() => {});
+}
 
 function addMessage(role, content) {
   const bubble = document.createElement("p");

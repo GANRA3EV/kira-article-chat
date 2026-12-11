@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Кира · Диалог со статьёй</title>
   <link rel="stylesheet" href="./style.css?v=9">
-  <script defer src="./chat.js?v=11"></script>
+  <script defer src="./chat.js?v=16"></script>
 </head>
 <body>
+  <audio id="kira-call" preload="none" hidden></audio>
   <main>
     <aside>
       <div class="intro">
@@ -32,6 +33,7 @@
       <div id="messages" role="log" aria-label="Сообщения"></div>
       <p class="status" id="status" role="status"></p>
       <form id="chat-form">
+        <button id="skip-greeting" type="button" hidden>Пропустить</button>
         <label for="question">Ваш вопрос</label>
         <div class="compose">
           <input id="question" placeholder="Напишите вопрос по статье…" maxlength="1500" required autocomplete="off">

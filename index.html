@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кира · Диалог со статьёй</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./chat.js"></script>
+</head>
+<body>
+  <main>
+    <aside>
+      <div class="intro">
+        <div class="character">
+          <div class="portrait" id="portrait" aria-hidden="true">К</div>
+          <video id="kira-video" aria-label="Портрет Киры" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback hidden></video>
+          <h1>Спросите у Киры</h1>
+        </div>
+        <p>Межрыночные взаимосвязи и передача шоков на российском финансовом рынке.</p>
+      </div>
+      <div class="suggestions" aria-label="Примеры вопросов">
+        <button type="button">Какие инструменты сравнивали?</button>
+        <button type="button">Как измеряли передачу шоков?</button>
+        <button type="button">Как менялся индекс TCI?</button>
+        <button type="button">Какие последние котировки IMOEX, RGBI, CNYRUB_TOM и GLDRUB_TOM?</button>
+      </div>
+    </aside>
+    <section class="chat" aria-label="Беседа с помощницей">
+      <header><div class="avatar" aria-hidden="true">К</div><div><strong>Кира</strong><small id="mode"></small></div></header>
+      <div id="messages" role="log" aria-label="Сообщения"></div>
+      <p class="status" id="status" role="status"></p>
+      <form id="chat-form">
+        <label for="question">Ваш вопрос</label>
+        <div class="compose">
+          <input id="question" placeholder="Напишите вопрос по статье…" maxlength="1500" required autocomplete="off">
+          <button type="submit">Отправить</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

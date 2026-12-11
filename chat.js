@@ -1,7 +1,10 @@
 // После развёртывания укажите полный адрес Worker с окончанием /api/chat.
-const CHAT_ENDPOINT = location.origin === "http://127.0.0.1:8001"
-  ? "/api/chat"
-  : "https://article-chat.kira-study-5b8bb2fb.workers.dev/api/chat";
+const CHAT_ENDPOINTS = location.origin === "http://127.0.0.1:8001"
+  ? ["/api/chat"]
+  : [
+    "https://kira-chat-gateway-5b8bb2fb.pages.dev/api/chat",
+    "https://article-chat.kira-study-5b8bb2fb.workers.dev/api/chat",
+  ];
 const KIRA_VIDEO = "./kira.mp4";
 const messages = document.querySelector("#messages");
 const question = document.querySelector("#question");
@@ -11,7 +14,7 @@ const submit = form.querySelector("button");
 const video = document.querySelector("#kira-video");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-document.querySelector("#mode").textContent = CHAT_ENDPOINT ? "Чат по статье" : "Предпросмотр";
+document.querySelector("#mode").textContent = "Чат по статье";
 addMessage("assistant", "Привет, это я, Кира!");
 if (KIRA_VIDEO) showAnimation(KIRA_VIDEO);
 
@@ -22,7 +25,7 @@ function showAnimation(source) {
     video.addEventListener(event, () => character.classList.remove("is-playing"));
   }
   video.muted = true;
-  reducedMotion.addEventListener("change", updatePlayback);
+  reducedMotion.addEventListener?.("change", updatePlayback);
   video.src = source;
   updatePlayback();
   document.addEventListener("pointerdown", updatePlayback, { once: true, passive: true });
@@ -49,11 +52,6 @@ form.addEventListener("submit", async (event) => {
   if (!message || submit.disabled) return;
   addMessage("user", message);
   question.value = "";
-  if (!CHAT_ENDPOINT) {
-    status.textContent = "Предпросмотр: ответы по статье ещё не подключены.";
-    question.focus();
-    return;
-  }
   submit.disabled = true;
   status.textContent = "Готовлю ответ…";
   try {
@@ -121,20 +119,25 @@ async function animateAnswer(answer) {
 }
 
 async function getAnswer(message) {
-  let response;
-  try {
-    response = await fetch(CHAT_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message }),
-      signal: AbortSignal.timeout(30000),
-    });
-  } catch {
-    throw new Error("Связь с сервером прервалась. Попробуйте ещё раз.");
+  for (const endpoint of CHAT_ENDPOINTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    let response, data;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+        signal: controller.signal,
+      });
+      data = await response.json();
+    } catch {
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
+    if (response.ok && typeof data?.answer === "string" && data.answer.trim()) return data.answer;
+    if (typeof data?.error === "string") throw new Error(data.error);
   }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || typeof data.answer !== "string" || !data.answer.trim()) {
-    throw new Error(data.error || "Ответ от сервера не получен. Попробуйте ещё раз.");
-  }
-  return data.answer;
+  throw new Error("Не удалось связаться с Кирой. Попробуйте отправить вопрос ещё раз.");
 }

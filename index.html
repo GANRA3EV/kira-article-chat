@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Кира · Диалог со статьёй</title>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script defer src="./chat.js?v=5"></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script defer src="./chat.js?v=10"></script>
 </head>
 <body>
   <main>
@@ -14,7 +14,9 @@
         <div class="character">
           <img class="portrait" src="./kira-portrait.jpg" width="1024" height="1536" alt="Кира" fetchpriority="high">
           <video id="kira-video" aria-hidden="true" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>
+          <video id="kira-speaking" src="./kira-speaking.mp4" aria-hidden="true" muted playsinline loop preload="auto" disablepictureinpicture disableremoteplayback></video>
           <h1>Спросите у Киры</h1>
+          <div id="kira-caption" class="kira-caption" aria-hidden="true" hidden></div>
         </div>
         <p>Межрыночные взаимосвязи и передача шоков на российском финансовом рынке.</p>
       </div>

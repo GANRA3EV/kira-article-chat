@@ -1,5 +1,5 @@
 // После развёртывания укажите полный адрес Worker с окончанием /api/chat.
-const CHAT_ENDPOINTS = location.origin === "http://127.0.0.1:8001"
+const CHAT_ENDPOINTS = ["http://127.0.0.1:8001", "https://kira-chat-gateway-5b8bb2fb.pages.dev"].includes(location.origin)
   ? ["/api/chat"]
   : [
     "https://kira-chat-gateway-5b8bb2fb.pages.dev/api/chat",
@@ -11,12 +11,31 @@ const question = document.querySelector("#question");
 const form = document.querySelector("#chat-form");
 const status = document.querySelector("#status");
 const submit = form.querySelector("button");
+const viewport = window.visualViewport;
+if (viewport) {
+  const placeComposer = () => {
+    const offset = viewport.scale === 1 ? Math.max(0, innerHeight - viewport.height - viewport.offsetTop) : 0;
+    form.style.setProperty("--keyboard-offset", `${offset}px`);
+  };
+  viewport.addEventListener("resize", placeComposer);
+  viewport.addEventListener("scroll", placeComposer);
+  placeComposer();
+}
 const video = document.querySelector("#kira-video");
+const speakingVideo = document.querySelector("#kira-speaking");
+const caption = document.querySelector("#kira-caption");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 document.querySelector("#mode").textContent = "Чат по статье";
 addMessage("assistant", "Привет, это я, Кира!");
 if (KIRA_VIDEO) showAnimation(KIRA_VIDEO);
+let showingAnswer = false;
+speakingVideo.addEventListener("playing", () => {
+  if (showingAnswer && !reducedMotion.matches) speakingVideo.classList.add("is-speaking");
+});
+for (const event of ["pause", "error", "waiting"]) {
+  speakingVideo.addEventListener(event, () => speakingVideo.classList.remove("is-speaking"));
+}
 
 function showAnimation(source) {
   const character = video.closest(".character");
@@ -50,6 +69,8 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const message = question.value.trim();
   if (!message || submit.disabled) return;
+  caption.hidden = true;
+  caption.textContent = "";
   addMessage("user", message);
   question.value = "";
   submit.disabled = true;
@@ -84,21 +105,15 @@ async function animateAnswer(answer) {
     addMessage("assistant", answer);
     return;
   }
-
-  const spokenText = document.createElement("span");
-  spokenText.className = "sr-only";
-  spokenText.textContent = answer;
-  const visibleText = document.createElement("span");
-  visibleText.setAttribute("aria-hidden", "true");
-  const content = document.createDocumentFragment();
-  content.append(spokenText, visibleText);
-  const bubble = addMessage("assistant", content);
-  bubble.classList.add("typing");
+  caption.hidden = false;
+  caption.classList.add("typing");
 
   const letters = typeof Intl.Segmenter === "function"
     ? Array.from(new Intl.Segmenter("ru").segment(answer), ({ segment }) => segment)
     : Array.from(answer);
   const duration = Math.min(12000, letters.length * 40);
+  showingAnswer = true;
+  speakingVideo.play().catch(() => {});
   try {
     await new Promise((resolve) => {
       let start;
@@ -106,15 +121,58 @@ async function animateAnswer(answer) {
         start ??= now;
         const progress = reducedMotion.matches ? 1 : Math.min(1, (now - start) / duration);
         const count = Math.max(1, Math.floor(letters.length * progress));
-        visibleText.textContent = letters.slice(0, count).join("");
-        messages.scrollTop = messages.scrollHeight;
+        caption.textContent = letters.slice(0, count).join("");
+        caption.scrollTop = caption.scrollHeight;
         if (progress === 1) resolve();
         else requestAnimationFrame(reveal);
       }
       requestAnimationFrame(reveal);
     });
+    caption.classList.remove("typing");
+    if (!reducedMotion.matches) {
+      const readingTime = Math.min(6500, Math.max(3000, letters.length * 12));
+      await new Promise((resolve) => setTimeout(resolve, readingTime));
+    }
+    await moveCaptionToChat(answer);
   } finally {
-    bubble.classList.remove("typing");
+    showingAnswer = false;
+    speakingVideo.classList.remove("is-speaking");
+    speakingVideo.pause();
+    if (speakingVideo.readyState > 0) speakingVideo.currentTime = 0;
+    caption.classList.remove("typing");
+  }
+}
+
+async function moveCaptionToChat(answer) {
+  const start = caption.getBoundingClientRect();
+  const message = addMessage("assistant", answer);
+  const end = message.getBoundingClientRect();
+  const visible = (box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+  if (reducedMotion.matches || !visible(start) || !visible(end) || typeof caption.animate !== "function") {
+    caption.hidden = true;
+    return;
+  }
+
+  const floating = caption.cloneNode(true);
+  floating.removeAttribute("id");
+  floating.classList.add("caption-in-transit");
+  Object.assign(floating.style, {
+    left: `${start.left}px`, top: `${start.top}px`,
+    width: `${start.width}px`, height: `${start.height}px`,
+  });
+  document.body.append(floating);
+  floating.scrollTop = caption.scrollTop;
+  caption.hidden = true;
+  message.style.opacity = "0";
+  try {
+    const motion = floating.animate([
+      { transform: "none", opacity: 1 },
+      { transform: `translate(${end.left - start.left}px, ${end.top - start.top}px) scale(${end.width / start.width}, ${end.height / start.height})`, opacity: .8 },
+    ], { duration: 380, easing: "ease-in-out" });
+    await motion.finished;
+  } finally {
+    floating.remove();
+    message.style.removeProperty("opacity");
   }
 }
 

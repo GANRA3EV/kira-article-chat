@@ -146,8 +146,12 @@ async function animateAnswer(answer) {
 async function moveCaptionToChat(answer) {
   const start = caption.getBoundingClientRect();
   const message = addMessage("assistant", answer);
-  const end = message.getBoundingClientRect();
+  let end = message.getBoundingClientRect();
   const visible = (box) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+  if (visible(start) && innerWidth <= 720 && end.bottom > form.getBoundingClientRect().top) {
+    message.scrollIntoView({ block: "center", behavior: "instant" });
+    end = message.getBoundingClientRect();
+  }
   if (reducedMotion.matches || !visible(start) || !visible(end) || typeof caption.animate !== "function") {
     caption.hidden = true;
     return;
